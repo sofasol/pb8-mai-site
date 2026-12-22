@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Профбюро института №8 МАИ — Всё, что нужно студенту</title>
+  <meta name="description" content="Интерактивный сайт Профбюро обучающихся института №8 МАИ: поддержка студентов, матпомощь, профсоюз, события, команда и быстрая анкета на вступление." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    // Apply saved theme before paint to prevent flash
+    try {
+      const saved = localStorage.getItem('pb8-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top scroll progress indicator -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Background ambient layer: aurora orbs + interactive snowfall canvas -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+  </div>
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Sticky Glass Header -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Профбюро института №8 МАИ — на главную">
+        <img src="assets/logo_pb8.png" alt="Эмблема ПБ 8" class="brand-logo" width="42" height="42" />
+        <span class="brand-text">
+          <strong>ПРОФБЮРО 8</strong>
+          <small>ИНСТИТУТ №8 МАИ</small>
+        </span>
+      </a>
+
+      <nav class="nav" id="mainNav" aria-label="Основная навигация">
+        <a href="#directions" class="nav-link">Направления</a>
+        <a href="#vibe" class="nav-link">Зимний вайб</a>
+        <a href="#events" class="nav-link">События</a>
+        <a href="#team" class="nav-link">Команда</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+        <a href="#contacts" class="nav-link">Контакты</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="snowToggle" title="Включить или выключить снег" aria-label="Переключить снег" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/>
+          </svg>
+        </button>
+
+        <button type="button" class="theme-toggle" id="themeToggle" title="Переключить светлую и тёмную тему" aria-label="Переключить тему">
+          <span class="theme-track">
+            <span class="theme-thumb">
+              <svg class="icon-sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+              </svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            </span>
+          </span>
+          <span class="theme-label" id="themeLabel">Светлая</span>
+        </button>
+
+        <button type="button" class="btn btn-primary btn-sm header-cta" data-open-modal="joinModal" data-join-tab="form">
+          <span>Присоединиться</span>
+          <svg class="arrow-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7M7 7h10v10"/>
+          </svg>
+        </button>
+
+        <button type="button" class="burger-btn" id="burgerBtn" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobileDrawer">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <a href="#directions" class="drawer-link">Направления</a>
+      <a href="#vibe" class="drawer-link">Зимний вайб</a>
+      <a href="#events" class="drawer-link">События</a>
+      <a href="#team" class="drawer-link">Команда</a>
+      <a href="#faq" class="drawer-link">FAQ</a>
+      <a href="#contacts" class="drawer-link">Контакты</a>
+      <button type="button" class="btn btn-primary btn-block" data-open-modal="joinModal" data-join-tab="form">
+        <span>Присоединиться к ПБ 8 ↗</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO SECTION -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content reveal">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Институт №8 МАИ · 611 ГУК А · Зима 2026</span>
+          </div>
+
+          <h1 class="hero-title">
+            ВСЁ, ЧТО<br />
+            НУЖНО<br />
+            <span class="gradient-text">СТУДЕНТУ</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Поддержка, матпомощь, профсоюз, яркие события и сильное сообщество «Компьютерных наук и прикладной математики» — всё в одном месте.
+          </p>
+
+          <div class="hero-buttons">
+            <button type="button" class="btn btn-primary btn-lg btn-magnetic" data-open-modal="joinModal" data-join-tab="form">
+              <span>Присоединиться</span>
+              <svg class="arrow-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M7 7h10v10"/>
+              </svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-lg" data-open-modal="joinModal" data-join-tab="quiz">
+              <span>Мини-квиз по комиссиям</span>
+            </button>
+          </div>
+
+          <div class="hero-socials">
+            <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer" class="social-pill">
+              <span class="social-dot vk"></span>
+              <span>VK @pb8mai</span>
+            </a>
+            <a href="https://t.me/pb8mai" target="_blank" rel="noopener noreferrer" class="social-pill">
+              <span class="social-dot tg"></span>
+              <span>Telegram @pb8mai</span>
+            </a>
+            <button type="button" class="social-pill" data-copy="611 ГУК А" data-copy-msg="Адрес скопирован: 611 ГУК А">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>611 ГУК А · ПН–ПТ 12:15–13:00</span>
+            </button>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-item">
+              <strong class="stat-num" data-count="6">0</strong>
+              <span>направлений и комиссий</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-item">
+              <strong class="stat-num" data-count="10">0</strong>
+              <span>лидеров команды ПБ 8</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-item">
+              <strong class="stat-num" data-count="5" data-suffix=" мин">0</strong>
+              <span>на заявку в профбюро</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Visual: 3D Tilt Liquid Glass Showcase -->
+        <div class="hero-visual reveal">
+          <div class="glass-stage tilt-card" id="heroStage" data-tilt-max="10">
+            <div class="stage-bg-wrap">
+              <img src="assets/glass_hero.jpg" alt="Фирменное 3D-стекло Профбюро института №8 МАИ" class="stage-img" />
+              <div class="stage-overlay"></div>
+            </div>
+
+            <div class="stage-logo-badge float-slow">
+              <img src="assets/logo_pb8.png" alt="Маскот ПБ 8" width="52" height="52" />
+              <div>
+                <strong>ПБ 8 МАИ</strong>
+                <span>На связи каждый будний день</span>
+              </div>
+            </div>
+
+            <div class="float-chip chip-1" data-depth="24">
+              <span class="chip-dot pink"></span>
+              <span>Матпомощь и БМП</span>
+            </div>
+            <div class="float-chip chip-2" data-depth="32">
+              <span class="chip-dot purple"></span>
+              <span>ЭПБ и профбилет</span>
+            </div>
+            <div class="float-chip chip-3" data-depth="18">
+              <span class="chip-dot cobalt"></span>
+              <span>Спартакиада &amp; вечера</span>
+            </div>
+
+            <button type="button" class="stage-action-bar" data-open-modal="joinModal" data-join-tab="quiz">
+              <span>Не знаешь, какую комиссию выбрать?</span>
+              <strong>Пройти квиз →</strong>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INFINITE MARQUEE TICKER -->
+    <div class="marquee-wrap" aria-hidden="true">
+      <div class="marquee-track">
+        <span>МАТПОМОЩЬ</span><i>✦</i>
+        <span>ВСТУПЛЕНИЕ В ПРОФСОЮЗ</span><i>✦</i>
+        <span>СПАРТАКИАДА МАИ</span><i>✦</i>
+        <span>ВЕЧЕР ПЕРВОКУРСНИКА</span><i>✦</i>
+        <span>ПОВЫШЕННАЯ СТИПЕНДИЯ</span><i>✦</i>
+        <span>ПОЛУЧЕНИЕ ЭПБ</span><i>✦</i>
+        <span>КИБЕРСПОРТ И НАСТОЛКИ</span><i>✦</i>
+        <span>611 ГУК А</span><i>✦</i>
+        <span>МАТПОМОЩЬ</span><i>✦</i>
+        <span>ВСТУПЛЕНИЕ В ПРОФСОЮЗ</span><i>✦</i>
+        <span>СПАРТАКИАДА МАИ</span><i>✦</i>
+        <span>ВЕЧЕР ПЕРВОКУРСНИКА</span><i>✦</i>
+        <span>ПОВЫШЕННАЯ СТИПЕНДИЯ</span><i>✦</i>
+        <span>ПОЛУЧЕНИЕ ЭПБ</span><i>✦</i>
+        <span>КИБЕРСПОРТ И НАСТОЛКИ</span><i>✦</i>
+        <span>611 ГУК А</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- DIRECTIONS / BENTO SERVICES SECTION -->
+    <section class="section" id="directions">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">Чем мы можем помочь</span>
+            <h2 class="section-title">Направления и поддержка</h2>
+          </div>
+          <p class="section-desc">Фильтруй по категориям или ищи нужный вопрос — нажми на любую карточку, чтобы увидеть понятный план действий.</p>
+        </div>
+
+        <div class="controls-bar reveal">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input type="search" id="serviceSearch" placeholder="Поиск: справка, матпомощь, боулинг, ЭПБ…" aria-label="Поиск по направлениям" />
+            <button type="button" class="search-clear" id="searchClear" aria-label="Очистить поиск" hidden>×</button>
+          </div>
+
+          <div class="filter-chips" id="serviceFilters" role="group" aria-label="Фильтр направлений">
+            <button type="button" class="chip active" data-filter="all">Все</button>
+            <button type="button" class="chip" data-filter="info"><span class="dot cobalt"></span>Информация</button>
+            <button type="button" class="chip" data-filter="union"><span class="dot purple"></span>Профсоюз</button>
+            <button type="button" class="chip" data-filter="support"><span class="dot pink"></span>Матпомощь</button>
+            <button type="button" class="chip" data-filter="sport"><span class="dot purple"></span>Спорт</button>
+            <button type="button" class="chip" data-filter="events"><span class="dot pink"></span>Мероприятия</button>
+          </div>
+        </div>
+
+        <div class="bento-grid" id="bentoGrid">
+          <article class="bento-card span-2 card-cobalt tilt-card reveal" data-category="info" data-service="info-docs" data-keywords="справка учеба эпб профбилет документы график дежурств 611 гук">
+            <img src="assets/glass_cover.jpg" alt="" class="bento-art" aria-hidden="true" />
+            <div class="bento-top">
+              <span class="tag tag-light">● Информация</span>
+              <span class="bento-arrow">↗</span>
+            </div>
+            <div class="bento-body">
+              <h3>Справка с места учёбы, ЭПБ и консультации</h3>
+              <p>Подскажем, где заказать нужную справку, как оформить электронный профсоюзный билет и ответим на любой учебный вопрос.</p>
+            </div>
+            <div class="bento-meta">Дежурства: ПН–ПТ, 12:15–13:00 · 611 ГУК А</div>
+          </article>
+
+          <article class="bento-card card-pink tilt-card reveal" data-category="support" data-service="mathelp" data-keywords="матпомощь материальная помощь поддержка бмп социальная стипендия деньги">
+            <img src="assets/glass_pink.jpg" alt="" class="bento-art" aria-hidden="true" />
+            <div class="bento-top">
+              <span class="tag tag-dark">● Поддержка</span>
+              <span class="bento-arrow">↗</span>
+            </div>
+            <div class="bento-body">
+              <h3>Материальная помощь</h3>
+              <p>Разберём документы на обычную и большую матпомощь (БМП) и социальную стипендию.</p>
+            </div>
+            <div class="bento-meta">Социальная комиссия · Алексей Чернов</div>
+          </article>
+
+          <article class="bento-card card-purple tilt-card reveal" data-category="union" data-service="join-union" data-keywords="вступление профсоюз профбилет продление эпб льготы скидки">
+            <img src="assets/glass_purple.jpg" alt="" class="bento-art" aria-hidden="true" />
+            <div class="bento-top">
+              <span class="tag tag-light">● Профсоюз</span>
+              <span class="bento-arrow">↗</span>
+            </div>
+            <div class="bento-body">
+              <h3>Вступление в профсоюз</h3>
+              <p>Поможем вступить, продлить профбилет, подключить ЭПБ и пользоваться студенческими бонусами.</p>
+            </div>
+            <div class="bento-meta">За 5 минут · Сергей Жаров</div>
+          </article>
+
+          <article class="bento-card card-surface tilt-card reveal" data-category="info" data-service="pgas" data-keywords="повышенная стипендия пгас баллы общественная творческая наука">
+            <div class="bento-top">
+              <span class="tag tag-cobalt">● Информация</span>
+              <span class="bento-arrow dark">↗</span>
+            </div>
+            <div class="bento-body">
+              <h3>Повышенная стипендия (ПГАС)</h3>
+              <p>Расскажем, как собирать достижения по общественной и культурно-творческой деятельности и не пропустить сроки подачи.</p>
+            </div>
+            <div class="bento-meta">Гайды и сроки в VK @pb8mai</div>
+          </article>
+
+          <article class="bento-card card-surface tilt-card reveal" data-category="sport" data-service="sport" data-keywords="спорт спартакиада боулинг настолки киберспорт hearthstone турнир">
+            <div class="bento-top">
+              <span class="tag tag-purple">● Спорт</span>
+              <span class="bento-arrow dark">↗</span>
+            </div>
+            <div class="bento-body">
+              <h3>Спартакиада, настолки и киберспорт</h3>
+              <p>Турниры по боулингу, вечера настольных игр, Hearthstone и поддержка команд Института №8 на Спартакиаде МАИ.</p>
+            </div>
+            <div class="bento-meta">Спортивная комиссия · Светлана Зюзина</div>
+          </article>
+
+          <article class="bento-card span-2 card-gradient-soft tilt-card reveal" data-category="events" data-service="events-kmk" data-keywords="мероприятия вечер первокурсника концерт квиз кмк творчество кураторы актив">
+            <div class="bento-top">
+              <span class="tag tag-light">● Мероприятия и актив</span>
+              <span class="bento-arrow">↗</span>
+            </div>
+            <div class="bento-body">
+              <h3>Яркие вечера, концерты и школа актива</h3>
+              <p>Вечер первокурсника, тематические квизы, фотоотчёты и обучение будущих кураторов — здесь всегда можно раскрыться и найти друзей.</p>
+            </div>
+            <div class="bento-meta">КМК и комиссия по профактиву</div>
+          </article>
+        </div>
+
+        <div class="empty-state" id="serviceEmpty" hidden>
+          <p>Ничего не нашлось по твоему запросу. Попробуй другое слово или сбрось фильтр.</p>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetServices">Показать все направления</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE WINTER VIBE WIDGET -->
+    <section class="section" id="vibe">
+      <div class="container">
+        <div class="vibe-card reveal">
+          <div class="vibe-left">
+            <span class="section-kicker">Интерактив</span>
+            <h2 class="section-title">Выбери свой зимний вайб</h2>
+            <p class="vibe-desc">Кликни на настроение дня — ПБ 8 подскажет, куда заглянуть и как сделать сессию и зиму приятнее.</p>
+
+            <div class="vibe-buttons" role="tablist" aria-label="Выбор зимнего настроения">
+              <button type="button" class="vibe-btn active" role="tab" aria-selected="true" data-vibe="study">
+                <span class="vibe-emoji" aria-hidden="true">01</span>
+                <span>Учёба и дедлайны</span>
+              </button>
+              <button type="button" class="vibe-btn" role="tab" aria-selected="false" data-vibe="party">
+                <span class="vibe-emoji" aria-hidden="true">02</span>
+                <span>Хочу движухи</span>
+              </button>
+              <button type="button" class="vibe-btn" role="tab" aria-selected="false" data-vibe="care">
+                <span class="vibe-emoji" aria-hidden="true">03</span>
+                <span>Нужна поддержка</span>
+              </button>
+              <button type="button" class="vibe-btn" role="tab" aria-selected="false" data-vibe="lead">
+                <span class="vibe-emoji" aria-hidden="true">04</span>
+                <span>Хочу в актив</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="vibe-result" id="vibeResult" role="tabpanel" aria-live="polite">
+            <div class="vibe-badge" id="vibeBadge">Прогноз от ПБ 8</div>
+            <h3 id="vibeTitle">Держи темп — и заглядывай за передышкой!</h3>
+            <p id="vibeText">Если завал по лабам, отвлекись на вечер настолок или проверь актуальные сроки ПГАС и справок. А после сессии можно заслуженно ворваться в турнир по боулингу!</p>
+            <div class="vibe-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="vibeActionBtn">Смотреть мероприятия ↗</button>
+              <span class="vibe-tip" id="vibeTip">Совет: заходи на 611 ГУК А с 12:15 до 13:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVENTS & POSTERS -->
+    <section class="section" id="events">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">Афиши и новости</span>
+            <h2 class="section-title">Жизнь института №8</h2>
+          </div>
+          <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer" class="link-arrow">
+            <span>Все анонсы в VK</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="posters-grid">
+          <button type="button" class="poster-card tilt-card reveal" data-poster="vecher">
+            <div class="poster-media">
+              <img src="assets/poster_vecher.png" alt="Афиша Вечер первокурсника — дух закулисья" />
+              <span class="poster-badge">Мероприятие</span>
+            </div>
+            <div class="poster-caption">
+              <strong>Вечер первокурсника</strong>
+              <span>29.11 · 18:00 · Малый зал ДК</span>
+            </div>
+          </button>
+
+          <button type="button" class="poster-card tilt-card reveal" data-poster="duty">
+            <div class="poster-media poster-graphic cobalt">
+              <img src="assets/glass_cover.jpg" alt="" class="pg-bg" aria-hidden="true" />
+              <span class="pg-top">ПБ 8</span>
+              <div class="pg-title">ГРАФИК<br />ДЕЖУРСТВ</div>
+              <div class="pg-sub">ПН–ПТ · 12:15–13:00<br />611 ГУК А</div>
+              <span class="pg-tag">информация</span>
+            </div>
+            <div class="poster-caption">
+              <strong>График дежурств ПБ 8</strong>
+              <span>Открыты каждый будний день</span>
+            </div>
+          </button>
+
+          <button type="button" class="poster-card tilt-card reveal" data-poster="pgas">
+            <div class="poster-media poster-graphic purple">
+              <img src="assets/glass_purple.jpg" alt="" class="pg-bg" aria-hidden="true" />
+              <span class="pg-top">ПБ 8</span>
+              <div class="pg-title">ПОВЫШЕННАЯ<br />СТИПЕНДИЯ</div>
+              <div class="pg-sub">Общественная и культурно-творческая деятельность</div>
+              <span class="pg-tag">информация</span>
+            </div>
+            <div class="poster-caption">
+              <strong>Повышенная стипендия</strong>
+              <span>Как собрать баллы и податься</span>
+            </div>
+          </button>
+
+          <button type="button" class="poster-card tilt-card reveal" data-poster="recruit">
+            <div class="poster-media poster-graphic pink">
+              <img src="assets/glass_pink.jpg" alt="" class="pg-bg" aria-hidden="true" />
+              <span class="pg-top">ПБ 8</span>
+              <div class="pg-title">НАБОР<br />АКТИВИСТОВ</div>
+              <div class="pg-sub">Создавай события, дизайн и медиа вместе с нами</div>
+              <span class="pg-tag">команда</span>
+            </div>
+            <div class="poster-caption">
+              <strong>Набор инициативных студентов</strong>
+              <span>Открыты все 6 комиссий</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEAM SECTION -->
+    <section class="section" id="team">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">Люди ПБ 8</span>
+            <h2 class="section-title">Мы — Профбюро института 8</h2>
+          </div>
+          <p class="section-desc">Реальный состав со стенда — выбирай комиссию и знакомься с теми, кто помогает каждый день.</p>
+        </div>
+
+        <div class="filter-chips team-filters reveal" id="teamFilters" role="group" aria-label="Фильтр команды по комиссиям">
+          <button type="button" class="chip active" data-team-filter="all">Все (10)</button>
+          <button type="button" class="chip" data-team-filter="chair">Председатель</button>
+          <button type="button" class="chip" data-team-filter="union">Приём в профсоюз</button>
+          <button type="button" class="chip" data-team-filter="media">Информирование</button>
+          <button type="button" class="chip" data-team-filter="social">Социальная</button>
+          <button type="button" class="chip" data-team-filter="sport">Спортивная</button>
+          <button type="button" class="chip" data-team-filter="kmk">КМК</button>
+          <button type="button" class="chip" data-team-filter="active">Профактив</button>
+        </div>
+
+        <div class="team-grid" id="teamGrid">
+          <article class="team-card reveal" data-commission="chair">
+            <div class="avatar-ring cobalt"><img src="assets/team_maria.jpg" alt="Мария Жмур" loading="lazy" /></div>
+            <span class="team-role-pill cobalt">Председатель</span>
+            <h3>Мария Жмур</h3>
+            <p>«Смело обращайся с любым вопросом. Знаю практически всё, а если не знаю — узнаю и расскажу»</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="union">
+            <div class="avatar-ring purple"><img src="assets/team_sergey.jpg" alt="Сергей Жаров" loading="lazy" /></div>
+            <span class="team-role-pill purple">Приём · Председатель</span>
+            <h3>Сергей Жаров</h3>
+            <p>Помогаем вступить в профсоюз, продлить профбилет и получить ЭПБ.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="media">
+            <div class="avatar-ring cobalt"><img src="assets/team_petr.jpg" alt="Пётр Быхкалов" loading="lazy" /></div>
+            <span class="team-role-pill cobalt">Информирование · Председатель</span>
+            <h3>Пётр Быхкалов</h3>
+            <p>Оживляем соцсети и создаём фотоотчёты самых ярких моментов студенчества.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="media">
+            <div class="avatar-ring cobalt"><img src="assets/team_viktoria.jpg" alt="Виктория Хаева" loading="lazy" /></div>
+            <span class="team-role-pill cobalt">Информирование · Заместитель</span>
+            <h3>Виктория Хаева</h3>
+            <p>Дизайн, посты и освещение жизни института №8 в VK и Telegram.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="social">
+            <div class="avatar-ring pink"><img src="assets/team_aleksey.jpg" alt="Алексей Чернов" loading="lazy" /></div>
+            <span class="team-role-pill pink">Социальная · Председатель</span>
+            <h3>Алексей Чернов</h3>
+            <p>Решаем вопросы материальной помощи, поддержки остронуждающимся и соцстипендии.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="social">
+            <div class="avatar-ring pink"><img src="assets/team_angelina.jpg" alt="Ангелина Таскина" loading="lazy" /></div>
+            <span class="team-role-pill pink">Социальная · Заместитель</span>
+            <h3>Ангелина Таскина</h3>
+            <p>Помогаем разобраться с документами и подать заявление без лишнего стресса.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="sport">
+            <div class="avatar-ring purple"><img src="assets/team_svetlana.jpg" alt="Светлана Зюзина" loading="lazy" /></div>
+            <span class="team-role-pill purple">Спортивная · Председатель</span>
+            <h3>Светлана Зюзина</h3>
+            <p>Организуем вечера настолок, турниры по боулингу и киберспортивные соревнования.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="kmk">
+            <div class="avatar-ring pink"><img src="assets/team_elizaveta.jpg" alt="Елизавета Ткаченко" loading="lazy" /></div>
+            <span class="team-role-pill pink">КМК · Председатель</span>
+            <h3>Елизавета Ткаченко</h3>
+            <p>Создаём яркие мероприятия, открывающие двери для творчества и самовыражения.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="kmk">
+            <div class="avatar-ring pink"><img src="assets/team_aleksandra.jpg" alt="Александра Шмотова" loading="lazy" /></div>
+            <span class="team-role-pill pink">КМК · Заместитель</span>
+            <h3>Александра Шмотова</h3>
+            <p>Сценарии, атмосфера и уютные студенческие вечера в стенах МАИ.</p>
+          </article>
+
+          <article class="team-card reveal" data-commission="active">
+            <div class="avatar-ring cobalt"><img src="assets/team_timofey.jpg" alt="Тимофей Соболин" loading="lazy" /></div>
+            <span class="team-role-pill cobalt">Профактив · Председатель</span>
+            <h3>Тимофей Соболин</h3>
+            <p>Обучаем будущих кураторов и поддерживаем среду для активных студентов и лидеров.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ SECTION -->
+    <section class="section" id="faq">
+      <div class="container faq-layout">
+        <div class="faq-intro reveal">
+          <span class="section-kicker">Частые вопросы</span>
+          <h2 class="section-title">Коротко и по делу</h2>
+          <p class="section-desc">Не нашёл ответ? Напиши в паблик VK или заходи лично в 611 ГУК А.</p>
+          <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Задать вопрос в VK ↗</a>
+        </div>
+
+        <div class="accordion reveal" id="faqAccordion">
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="false">
+              <span>Как вступить в профсоюз и продлить профбилет?</span>
+              <span class="acc-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="acc-panel">
+              <div class="acc-panel-inner">
+                Загляни в кабинет <strong>611 ГУК А</strong> во время дежурств (<strong>ПН–ПТ, 12:15–13:00</strong>) или оставь заявку на этом сайте — комиссия по приёму подскажет список документов и поможет подключить ЭПБ.
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="false">
+              <span>Как получить материальную помощь?</span>
+              <span class="acc-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="acc-panel">
+              <div class="acc-panel-inner">
+                Напиши в социальную комиссию или загляни на дежурство: проверим категорию, поможем правильно заполнить заявление на матпомощь (включая БМП) и скажем, какие справки приложить.
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="false">
+              <span>Можно ли попасть в актив первокурснику без опыта?</span>
+              <span class="acc-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="acc-panel">
+              <div class="acc-panel-inner">
+                Конечно! Мы всему обучаем с нуля: можно попробовать себя в медиа, дизайне, организации мероприятий, спорте или стать будущим куратором. Пройди наш <strong>мини-квиз</strong>, чтобы выбрать направление!
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="false">
+              <span>Где вы находитесь и когда работаете?</span>
+              <span class="acc-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="acc-panel">
+              <div class="acc-panel-inner">
+                Москва, <strong>Волоколамское ш., д. 4, стр. 26 · 611 ГУК А</strong> (Главный учебный корпус, зона «А», 6 этаж). Дежурства: <strong>ПН–ПТ, 12:15–13:00</strong>.
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="false">
+              <span>Анкета на сайте реально отправляется?</span>
+              <span class="acc-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="acc-panel">
+              <div class="acc-panel-inner">
+                Сейчас это <strong>интерактивная демо-версия без бэкенда</strong>: валидация, шаги квиза и подтверждение работают прямо в браузере, но данные никуда не передаются. Для реального обращения переходи в <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer">VK @pb8mai</a>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INLINE JOIN CTA BANNER -->
+    <section class="section" id="join">
+      <div class="container">
+        <div class="cta-banner reveal">
+          <img src="assets/glass_cover.jpg" alt="" class="cta-bg-art" aria-hidden="true" />
+          <div class="cta-banner-left">
+            <span class="tag tag-light">● Набор открыт</span>
+            <h2>Стань частью Профбюро института №8</h2>
+            <p>Заполни короткую демо-анкету за 30 секунд — или пройди квиз, чтобы узнать, какая комиссия подходит тебе идеально.</p>
+            <button type="button" class="btn btn-white-outline btn-sm" data-open-modal="joinModal" data-join-tab="quiz">
+              <span>Пройти мини-квиз (3 шага) →</span>
+            </button>
+          </div>
+
+          <form class="inline-form" id="inlineJoinForm" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="inName">Имя и фамилия</label>
+                <input id="inName" name="name" type="text" placeholder="Алина Смирнова" required />
+              </div>
+              <div class="field">
+                <label for="inGroup">Группа</label>
+                <input id="inGroup" name="group" type="text" placeholder="М8О-101Б-26" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="inContact">Telegram или VK</label>
+                <input id="inContact" name="contact" type="text" placeholder="@username" required />
+              </div>
+              <div class="field">
+                <label for="inCommission">Комиссия</label>
+                <select id="inCommission" name="commission">
+                  <option value="Ещё не решил(а)">Ещё не решил(а)</option>
+                  <option value="Приём в профсоюз">Приём в профсоюз</option>
+                  <option value="Информирование">Информирование (медиа)</option>
+                  <option value="Социальная комиссия">Социальная комиссия</option>
+                  <option value="Спортивная комиссия">Спортивная комиссия</option>
+                  <option value="КМК (мероприятия)">КМК (мероприятия)</option>
+                  <option value="Работа с профактивом">Работа с профактивом</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-white btn-block">
+              <span>Отправить заявку (демо)</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+            <small class="form-note">Визуальная демо-анкета · данные не отправляются на сервер</small>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER & CONTACTS -->
+  <footer class="site-footer" id="contacts">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#top" class="brand">
+            <img src="assets/logo_pb8.png" alt="Эмблема ПБ 8" class="brand-logo" width="44" height="44" />
+            <span class="brand-text">
+              <strong>ПРОФБЮРО 8</strong>
+              <small>ИНСТИТУТ №8 МАИ</small>
+            </span>
+          </a>
+          <p>Профбюро обучающихся института №8 «Компьютерные науки и прикладная математика» Московского авиационного института.</p>
+          <div class="footer-socials">
+            <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">VK ПБ 8 ↗</a>
+            <a href="https://t.me/pb8mai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Telegram ↗</a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Контакты</h4>
+          <button type="button" class="contact-card" data-copy="Волоколамское ш., д. 4, стр. 26, 611 ГУК А" data-copy-msg="Адрес скопирован!">
+            <small>Адрес и дежурства</small>
+            <strong>611 ГУК А · ПН–ПТ 12:15–13:00</strong>
+            <span>Волоколамское ш., д. 4, стр. 26</span>
+          </button>
+          <div class="contact-inline-links">
+            <a href="mailto:dep8@mai.ru" class="contact-mini">dep8@mai.ru</a>
+            <button type="button" class="copy-tag" data-copy="dep8@mai.ru" data-copy-msg="Почта скопирована">копир.</button>
+          </div>
+          <div class="contact-inline-links">
+            <a href="tel:+74991580906" class="contact-mini">+7 (499) 158-09-06</a>
+            <button type="button" class="copy-tag" data-copy="+7 (499) 158-09-06" data-copy-msg="Телефон скопирован">копир.</button>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Разделы сайта</h4>
+          <ul class="footer-links">
+            <li><a href="#directions">Направления и помощь</a></li>
+            <li><a href="#vibe">Зимний вайб</a></li>
+            <li><a href="#events">События и афиши</a></li>
+            <li><a href="#team">Команда ПБ 8</a></li>
+            <li><a href="#faq">Частые вопросы</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Официальные ресурсы</h4>
+          <ul class="footer-links">
+            <li><a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer">VK Профбюро №8 ↗</a></li>
+            <li><a href="https://t.me/pb8mai" target="_blank" rel="noopener noreferrer">Telegram ПБ 8 ↗</a></li>
+            <li><a href="https://vk.com/profkom_mai" target="_blank" rel="noopener noreferrer">Профком обучающихся МАИ ↗</a></li>
+            <li><a href="https://institutes.mai.ru/computing" target="_blank" rel="noopener noreferrer">Институт №8 МАИ ↗</a></li>
+            <li><a href="https://mai.ru" target="_blank" rel="noopener noreferrer">Главный сайт mai.ru ↗</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Профбюро института №8 МАИ · Учебный интерактивный макет</span>
+        <span>Нажмите на <button type="button" class="link-inline" id="footerThemeBtn">переключатель темы</button>, чтобы сменить оформление</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Back to top button -->
+  <button type="button" class="to-top" id="toTopBtn" aria-label="Наверх" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"/>
+    </svg>
+  </button>
+
+  <!-- JOIN MODAL (Form + 3-Step Quiz + Success Screen) -->
+  <div class="modal-backdrop" id="joinModal" role="dialog" aria-modal="true" aria-labelledby="joinModalTitle" hidden>
+    <div class="modal-dialog">
+      <button type="button" class="modal-close" data-close-modal aria-label="Закрыть окно">×</button>
+
+      <div class="modal-header">
+        <img src="assets/logo_pb8.png" alt="" width="38" height="38" class="modal-logo" />
+        <div>
+          <h2 id="joinModalTitle">Присоединиться к ПБ 8</h2>
+          <p>Визуальная анкета (без бэкенда) и мини-квиз по комиссиям</p>
+        </div>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" role="tab" aria-selected="true" data-tab-btn="form">Быстрая анкета</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab-btn="quiz">Мини-квиз (3 шага)</button>
+      </div>
+
+      <!-- TAB 1: Quick Form -->
+      <div class="modal-pane active" data-tab-pane="form">
+        <form id="modalJoinForm" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="mName">Имя и фамилия *</label>
+              <input id="mName" type="text" placeholder="Иван Петров" required />
+            </div>
+            <div class="field">
+              <label for="mGroup">Учебная группа *</label>
+              <input id="mGroup" type="text" placeholder="М8О-201Б-25" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="mContact">Telegram или VK *</label>
+              <input id="mContact" type="text" placeholder="@username или ссылка" required />
+            </div>
+            <div class="field">
+              <label for="mCommission">Интересующая комиссия</label>
+              <select id="mCommission">
+                <option value="Ещё не решил(а)">Ещё не решил(а)</option>
+                <option value="Приём в профсоюз">Приём в профсоюз</option>
+                <option value="Информирование">Информирование (медиа)</option>
+                <option value="Социальная комиссия">Социальная комиссия</option>
+                <option value="Спортивная комиссия">Спортивная комиссия</option>
+                <option value="КМК (мероприятия)">КМК (мероприятия)</option>
+                <option value="Работа с профактивом">Работа с профактивом</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="mNote">Расскажи пару слов о себе (необязательно)</label>
+            <textarea id="mNote" rows="2" placeholder="Люблю дизайн, спорт, организацию мероприятий…"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg">
+            <span>Отправить заявку (демо)</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB 2: 3-Step Quiz -->
+      <div class="modal-pane" data-tab-pane="quiz" hidden>
+        <div class="quiz-progress">
+          <div class="quiz-bar"><span id="quizBarFill" style="width: 33%"></span></div>
+          <small id="quizStepText">Шаг 1 из 3</small>
+        </div>
+
+        <div class="quiz-step" data-step="1">
+          <h3>Что тебе ближе всего в студенческой жизни?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt" data-q="1" data-val="media">Дизайн, фото, видео и соцсети</button>
+            <button type="button" class="quiz-opt" data-q="1" data-val="kmk">Концерты, вечера и творчество</button>
+            <button type="button" class="quiz-opt" data-q="1" data-val="sport">Настолки, спорт и киберспорт</button>
+            <button type="button" class="quiz-opt" data-q="1" data-val="social">Помогать людям и разбираться в документах</button>
+            <button type="button" class="quiz-opt" data-q="1" data-val="active">Кураторство и лидерство</button>
+            <button type="button" class="quiz-opt" data-q="1" data-val="union">Приём студентов и оформление ЭПБ</button>
+          </div>
+        </div>
+
+        <div class="quiz-step" data-step="2" hidden>
+          <h3>Сколько времени готов(а) уделять активу?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt" data-q="2" data-val="light">1–2 часа в неделю — по чуть-чуть</button>
+            <button type="button" class="quiz-opt" data-q="2" data-val="mid">3–5 часов — участвовать в проектах</button>
+            <button type="button" class="quiz-opt" data-q="2" data-val="full">Готов(а) включаться на полную!</button>
+          </div>
+        </div>
+
+        <div class="quiz-step" data-step="3" hidden>
+          <h3>Какой формат работы комфортнее?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt" data-q="3" data-val="online">Онлайн: тексты, макеты, таблицы</button>
+            <button type="button" class="quiz-opt" data-q="3" data-val="offline">Вживую: сцена, дежурства, встречи</button>
+            <button type="button" class="quiz-opt" data-q="3" data-val="both">Микс онлайна и офлайна</button>
+          </div>
+        </div>
+
+        <div class="quiz-step quiz-result-step" data-step="result" hidden>
+          <span class="tag tag-cobalt">● Твой идеальный мэтч</span>
+          <h3 id="quizMatchTitle">Комиссия по информированию</h3>
+          <p id="quizMatchDesc">Тебе идеально подойдёт команда контента, дизайна и фотоотчётов.</p>
+          <div class="quiz-match-lead" id="quizMatchLead">Председатель: Пётр Быхкалов</div>
+          <div class="quiz-result-btns">
+            <button type="button" class="btn btn-primary" id="quizApplyMatch">Записаться в эту комиссию ↗</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="quizRestart">Пройти заново</button>
+          </div>
+        </div>
+
+        <div class="quiz-nav" id="quizNav">
+          <button type="button" class="btn btn-ghost btn-sm" id="quizBack" disabled>← Назад</button>
+          <button type="button" class="btn btn-primary btn-sm" id="quizNext" disabled>Далее →</button>
+        </div>
+      </div>
+
+      <!-- SUCCESS SCREEN -->
+      <div class="modal-pane success-pane" data-tab-pane="success" hidden>
+        <div class="success-icon">✓</div>
+        <h3>Заявка принята! (демо)</h3>
+        <p id="successSummary">Отлично! Мы сохранили её локально для демонстрации интерфейса.</p>
+        <div class="success-actions">
+          <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Написать в реальный VK ↗</a>
+          <button type="button" class="btn btn-ghost" data-close-modal>Вернуться на сайт</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVICE DETAIL MODAL -->
+  <div class="modal-backdrop" id="serviceModal" role="dialog" aria-modal="true" aria-labelledby="serviceModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+      <button type="button" class="modal-close" data-close-modal aria-label="Закрыть окно">×</button>
+      <span class="tag tag-cobalt" id="serviceModalTag">● Информация</span>
+      <h2 id="serviceModalTitle" class="sm-title">Заголовок</h2>
+      <p id="serviceModalDesc" class="sm-desc"></p>
+      <ol class="sm-steps" id="serviceModalSteps"></ol>
+      <div class="sm-footer">
+        <button type="button" class="btn btn-primary btn-sm" id="serviceModalJoin">Оставить заявку ↗</button>
+        <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Открыть VK ПБ 8 ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- POSTER LIGHTBOX MODAL -->
+  <div class="modal-backdrop" id="posterModal" role="dialog" aria-modal="true" aria-labelledby="posterModalTitle" hidden>
+    <div class="modal-dialog modal-poster">
+      <button type="button" class="modal-close" data-close-modal aria-label="Закрыть окно">×</button>
+      <div class="poster-modal-img" id="posterModalVisual"></div>
+      <div class="poster-modal-info">
+        <span class="tag tag-cobalt" id="posterModalTag">● Событие</span>
+        <h2 id="posterModalTitle">Название</h2>
+        <p id="posterModalMeta" class="poster-modal-meta"></p>
+        <p id="posterModalDesc"></p>
+        <div class="sm-footer">
+          <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Подробнее в VK ↗</a>
+          <button type="button" class="btn btn-ghost btn-sm" data-close-modal>Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
