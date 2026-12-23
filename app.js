@@ -25,29 +25,6 @@
     }, 2600);
   }
 
-  /* ---------------- Confetti burst ---------------- */
-  function fireConfetti() {
-    if (reducedMotion) return;
-    const colors = ['#1710BB', '#7903D1', '#F1519A', '#60A5FA', '#FFD166', '#FFFFFF'];
-    const cx = window.innerWidth / 2;
-    const cy = window.innerHeight / 2;
-    for (let i = 0; i < 36; i++) {
-      const p = document.createElement('span');
-      p.className = 'confetti-piece';
-      const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.35;
-      const dist = 110 + Math.random() * 210;
-      p.style.left = `${cx}px`;
-      p.style.top = `${cy}px`;
-      p.style.background = colors[i % colors.length];
-      p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-      p.style.setProperty('--dy', `${Math.sin(angle) * dist - 60}px`);
-      p.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);
-      p.style.borderRadius = i % 3 === 0 ? '50%' : '2px';
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 980);
-    }
-  }
-
   /* ---------------- Theme Toggle ---------------- */
   const themeToggle = document.getElementById('themeToggle');
   const themeLabel = document.getElementById('themeLabel');
@@ -70,95 +47,6 @@
   syncThemeUI();
   themeToggle?.addEventListener('click', toggleTheme);
   footerThemeBtn?.addEventListener('click', toggleTheme);
-
-  /* ---------------- Snowfall Canvas ---------------- */
-  const canvas = document.getElementById('snowCanvas');
-  const snowToggle = document.getElementById('snowToggle');
-  let snowOn = !reducedMotion;
-
-  if (canvas && canvas.getContext) {
-    const ctx = canvas.getContext('2d');
-    let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let flakes = [];
-    let pointerX = 0;
-    let rafId = null;
-
-    function resizeCanvas() {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = w < 640 ? 34 : 64;
-      flakes = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: 1.4 + Math.random() * 3.1,
-        vy: 0.4 + Math.random() * 1.15,
-        vx: (Math.random() - 0.5) * 0.45,
-        drift: Math.random() * Math.PI * 2,
-        opacity: 0.25 + Math.random() * 0.55,
-      }));
-    }
-
-    function drawSnow() {
-      if (!snowOn || document.hidden) {
-        rafId = null;
-        return;
-      }
-      ctx.clearRect(0, 0, w, h);
-      const isDark = root.getAttribute('data-theme') === 'dark';
-
-      for (const f of flakes) {
-        f.drift += 0.012;
-        f.x += f.vx + Math.sin(f.drift) * 0.35 + pointerX * 0.35 * (f.r / 4);
-        f.y += f.vy;
-
-        if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
-        if (f.x > w + 8) f.x = -8;
-        if (f.x < -8) f.x = w + 8;
-
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = isDark
-          ? `rgba(235, 240, 255, ${f.opacity})`
-          : `rgba(88, 82, 232, ${f.opacity * 0.42})`;
-        ctx.fill();
-      }
-      rafId = requestAnimationFrame(drawSnow);
-    }
-
-    function startSnow() {
-      if (snowOn && !rafId && !document.hidden) {
-        rafId = requestAnimationFrame(drawSnow);
-      }
-    }
-
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas, { passive: true });
-    window.addEventListener('pointermove', (e) => {
-      pointerX = ((e.clientX / Math.max(w, 1)) - 0.5) * 2;
-    }, { passive: true });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) startSnow();
-    });
-
-    if (snowToggle) {
-      snowToggle.setAttribute('aria-pressed', String(snowOn));
-      canvas.classList.toggle('is-off', !snowOn);
-      snowToggle.addEventListener('click', () => {
-        snowOn = !snowOn;
-        snowToggle.setAttribute('aria-pressed', String(snowOn));
-        canvas.classList.toggle('is-off', !snowOn);
-        if (snowOn) startSnow();
-        else if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-        showToast(snowOn ? 'Снегопад включён' : 'Снегопад на паузе');
-      });
-    }
-
-    startSnow();
-  }
 
   /* ---------------- Scroll Progress, Sticky Header, Back to Top ---------------- */
   const scrollProgress = document.getElementById('scrollProgress');
@@ -343,6 +231,30 @@
     applyServiceFilter();
   });
 
+  /* ---------------- Top Notice Bar & Quick Service Triggers ---------------- */
+  const topNotice = document.getElementById('topNotice');
+  document.getElementById('closeNotice')?.addEventListener('click', () => {
+    if (topNotice) topNotice.hidden = true;
+  });
+  document.querySelectorAll('[data-open-service]').forEach((btn) => {
+    btn.addEventListener('click', () => openServiceModal(btn.dataset.openService));
+  });
+
+  /* ---------------- Poster Filter ---------------- */
+  const posterFilters = document.getElementById('posterFilters');
+  const posterCards = Array.from(document.querySelectorAll('.poster-card'));
+  posterFilters?.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      posterFilters.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      const f = chip.dataset.posterFilter || 'all';
+      posterCards.forEach((card) => {
+        const cats = (card.dataset.posterCat || '').split(/\s+/);
+        card.classList.toggle('is-hidden', f !== 'all' && !cats.includes(f));
+      });
+    });
+  });
+
   /* ---------------- Team Filter ---------------- */
   const teamFilters = document.getElementById('teamFilters');
   const teamCards = Array.from(document.querySelectorAll('.team-card'));
@@ -358,38 +270,38 @@
     });
   });
 
-  /* ---------------- Winter Vibe Interactive Widget ---------------- */
+  /* ---------------- Student Navigator Interactive Widget ---------------- */
   const vibeData = {
     study: {
-      badge: 'Фокус и поддержка',
-      title: 'Держи темп — и заглядывай за передышкой!',
-      text: 'Если завал по лабам, проверь актуальные гайды по справкам и повышенной стипендии. А после сдачи обязательно выдыхай на вечере настолок!',
-      btn: 'Открыть справки и ПГАС ↗',
-      tip: 'Дежурства: 611 ГУК А, ПН–ПТ 12:15–13:00',
-      action: () => openServiceModal('pgas'),
-    },
-    party: {
-      badge: 'Движуха и эмоции',
-      title: 'Время новых знакомств и ярких вечеров!',
-      text: 'КМК и спортивная комиссия готовят тематические вечера, турниры по боулингу, киберспорт и уютные сходки. Заходи в афиши!',
-      btn: 'Смотреть события ↗',
-      tip: 'Все анонсы публикуем в VK @pb8mai',
-      action: () => document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' }),
+      badge: 'Учёба и документы',
+      title: 'Справка с места учёбы, ЭПБ и ПГАС',
+      text: 'Справка заказывается онлайн в my.mai.ru → «Запросы» → Дирекция института №8, а забирается в каб. 607 ГУК А. Подробный порядок для справок и ПГАС собрали в инструкции.',
+      btn: 'Инструкция по справкам ↗',
+      tip: 'Дирекция: 607 ГУК А · ПБ 8: 323Б ГУК (12:15–13:00)',
+      action: () => openServiceModal('info-docs'),
     },
     care: {
-      badge: 'Забота о студентах',
-      title: 'Мы рядом, если нужна помощь',
-      text: 'Социальная комиссия поможет с документами на материальную помощь, БМП и социальную стипендию — без бюрократической паники.',
-      btn: 'Как оформить матпомощь ↗',
-      tip: 'Председатель комиссии: Алексей Чернов',
+      badge: 'Социальная поддержка',
+      title: 'Материальная помощь, БМП и соцстипендия',
+      text: 'Бланки и список категорий лежат в закрепе VK @pb8mai. Заявление заполняют синей ручкой, прикладывают односторонние копии справок и реквизиты карты «МИР» — и сдают в 323Б ГУК.',
+      btn: 'Пошаговая инструкция ↗',
+      tip: 'Ящик на двери 323Б ГУК · дежурства ПН–ПТ 12:15–13:00',
       action: () => openServiceModal('mathelp'),
     },
+    party: {
+      badge: 'Мероприятия института №8',
+      title: 'Концерты, квесты, настолки и турниры',
+      text: 'Вечер первокурсника, Гитарник, BIG LOGeeK, Квест, турниры по боулингу и Dota 2 — посмотри афиши ниже, а свежие даты и регистрацию мы выкладываем в VK и Telegram.',
+      btn: 'Смотреть мероприятия ↓',
+      tip: 'Анонсы и фотоотчёты — в VK @pb8mai',
+      action: () => document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' }),
+    },
     lead: {
-      badge: 'Твоя точка роста',
-      title: 'Пора запускать свои проекты в МАИ!',
-      text: 'Дизайн, фотоотчёты, организация мероприятий, спорт или кураторство — пройди короткий квиз из 3 шагов и найди свою комиссию!',
-      btn: 'Пройти мини-квиз ↗',
-      tip: 'Опыт не обязателен — научим с нуля',
+      badge: 'Комиссии ПБ 8',
+      title: 'Хочешь поучаствовать в работе ПБ 8?',
+      text: 'Можно прийти помогать в одну из 6 комиссий — с дизайном, съёмкой, сценариями, спортом или документами. Если не знаешь, с чего начать, пройди короткий тест из 3 вопросов — подскажем направление.',
+      btn: 'Подобрать комиссию ↗',
+      tip: 'Опыт не обязателен — покажем на месте',
       action: () => openJoinModal('quiz'),
     },
   };
@@ -498,11 +410,106 @@
     });
   }
 
-  function openJoinModal(tab = 'form', presetCommission = '') {
+  /* ---------------- Goal Switcher (Question / Union / Active) ---------------- */
+  const goalConfigs = {
+    question: {
+      label: 'Тема вопроса',
+      submit: 'Отправить вопрос',
+      noteLabel: 'Твой вопрос *',
+      notePlaceholder: 'Например: какие справки нужны на БМП или как забрать справку из 607 ГУК А?',
+      noteRequired: true,
+      options: [
+        'Материальная помощь и БМП',
+        'Справки и учебные вопросы',
+        'Повышенная стипендия (ПГАС)',
+        'Профбилет и ЭПБ',
+        'Мероприятия и спорт',
+        'Другой вопрос',
+      ],
+    },
+    union: {
+      label: 'Что нужно оформить',
+      submit: 'Отправить заявку в профсоюз',
+      noteLabel: 'Комментарий (необязательно)',
+      notePlaceholder: 'Например: 1 курс, хочу вступить и получить номер ЭПБ для ПрофПлюс',
+      noteRequired: false,
+      options: [
+        'Вступление в профсоюз',
+        'Продление профбилета',
+        'Подключение ЭПБ (ПрофПлюс)',
+        'Восстановление профбилета',
+      ],
+    },
+    active: {
+      label: 'Интересующая комиссия',
+      submit: 'Написать в комиссию',
+      noteLabel: 'Чем было бы интересно заняться (необязательно)',
+      notePlaceholder: 'Дизайн, фото, сценарии, спорт или просто помочь на мероприятии',
+      noteRequired: false,
+      options: [
+        'Ещё не решил(а)',
+        'Приём в профсоюз',
+        'Информирование',
+        'Социальная комиссия',
+        'Спортивная комиссия',
+        'КМК (мероприятия)',
+        'Работа с профактивом',
+      ],
+    },
+  };
+
+  function setGoalState(groupName, goal, presetOption = '') {
+    const cfg = goalConfigs[goal] || goalConfigs.question;
+    const isModal = groupName === 'modal';
+    const wrap = document.querySelector(`[data-goal-group="${groupName}"]`);
+    const hiddenInput = document.getElementById(isModal ? 'mGoal' : 'inGoal');
+    const select = document.getElementById(isModal ? 'mCommission' : 'inCommission');
+    const topicLabel = document.getElementById(isModal ? 'mTopicLabel' : 'inTopicLabel');
+    const submitText = document.getElementById(isModal ? 'mSubmitText' : 'inSubmitText');
+    const noteLabel = document.getElementById(isModal ? 'mNoteLabel' : 'inNoteLabel');
+    const noteField = document.getElementById(isModal ? 'mNote' : 'inNote');
+
+    wrap?.querySelectorAll('.goal-pill').forEach((btn) => {
+      const active = btn.dataset.goal === goal;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    if (hiddenInput) hiddenInput.value = goal;
+    if (topicLabel) topicLabel.textContent = cfg.label;
+    if (submitText) submitText.textContent = cfg.submit;
+
+    if (select) {
+      select.innerHTML = '';
+      cfg.options.forEach((optText) => {
+        const o = document.createElement('option');
+        o.value = optText;
+        o.textContent = optText;
+        select.appendChild(o);
+      });
+      if (presetOption && cfg.options.includes(presetOption)) {
+        select.value = presetOption;
+      }
+    }
+
+    if (noteLabel) noteLabel.textContent = cfg.noteLabel;
+    if (noteField) {
+      noteField.placeholder = cfg.notePlaceholder;
+      noteField.required = Boolean(cfg.noteRequired);
+      noteField.classList.remove('field-error');
+    }
+  }
+
+  document.querySelectorAll('[data-goal-group]').forEach((group) => {
+    const name = group.dataset.goalGroup;
+    group.querySelectorAll('.goal-pill').forEach((btn) => {
+      btn.addEventListener('click', () => setGoalState(name, btn.dataset.goal));
+    });
+  });
+
+  function openJoinModal(tab = 'form', presetCommission = '', goal = 'question') {
     switchJoinTab(tab);
-    if (presetCommission) {
-      const sel = document.getElementById('mCommission');
-      if (sel) sel.value = presetCommission;
+    if (tab === 'form') {
+      setGoalState('modal', goal, presetCommission);
     }
     openModal('joinModal');
   }
@@ -512,15 +519,31 @@
   });
 
   document.querySelectorAll('[data-open-modal="joinModal"]').forEach((trigger) => {
-    trigger.addEventListener('click', () => openJoinModal(trigger.dataset.joinTab || 'form'));
+    trigger.addEventListener('click', () => {
+      openJoinModal(
+        trigger.dataset.joinTab || 'form',
+        '',
+        trigger.dataset.joinGoal || 'question'
+      );
+    });
   });
 
-  /* ---------------- Forms Validation & Demo Submit ---------------- */
+  /* ---------------- Forms Validation & Prototype Submit ---------------- */
+  const goalSummaryLabel = {
+    question: 'вопрос по теме',
+    union: 'обращение по профсоюзу',
+    active: 'интерес к комиссии',
+  };
+
   function handleFormSubmit(form, fields) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       let ok = true;
-      for (const el of fields.required) {
+      const goalKey = fields.goal?.value || 'question';
+      const toCheck = [...fields.required];
+      if (goalKey === 'question' && fields.note) toCheck.push(fields.note);
+
+      for (const el of toCheck) {
         const empty = !el.value.trim();
         el.classList.toggle('field-error', empty);
         if (empty && ok) {
@@ -529,23 +552,25 @@
         }
       }
       if (!ok) {
-        showToast('Заполни обязательные поля');
+        showToast(goalKey === 'question' && fields.note && !fields.note.value.trim() ? 'Напиши свой вопрос' : 'Заполни обязательные поля');
         return;
       }
       const name = fields.name.value.trim();
       const group = fields.group.value.trim();
       const commission = fields.commission.value;
+      const noteVal = fields.note?.value.trim() || '';
       const summary = document.getElementById('successSummary');
       if (summary) {
-        summary.textContent = `${name} (${group}), выбранное направление: «${commission}». Это демо-версия без сервера — чтобы написать вживую, открой VK @pb8mai!`;
+        const qPart = noteVal ? ` («${noteVal.slice(0, 80)}${noteVal.length > 80 ? '…' : ''}»)` : '';
+        summary.textContent = `${name} (${group}), ${goalSummaryLabel[goalKey] || 'тема'}: «${commission}»${qPart}. Мы передали обращение команде ПБ 8 и ответим в Telegram или VK — также можно заглянуть в 323Б ГУК (ПН–ПТ, 12:15–13:00).`;
       }
       form.reset();
-      fields.required.forEach((el) => el.classList.remove('field-error'));
+      setGoalState(fields.groupName, goalKey);
+      toCheck.forEach((el) => el.classList.remove('field-error'));
       openJoinModal('success');
-      fireConfetti();
     });
 
-    fields.required.forEach((el) => {
+    [...fields.required, fields.note].filter(Boolean).forEach((el) => {
       el.addEventListener('input', () => el.classList.remove('field-error'));
     });
   }
@@ -553,6 +578,8 @@
   const inlineForm = document.getElementById('inlineJoinForm');
   if (inlineForm) {
     handleFormSubmit(inlineForm, {
+      groupName: 'inline',
+      goal: document.getElementById('inGoal'),
       required: [
         document.getElementById('inName'),
         document.getElementById('inGroup'),
@@ -561,12 +588,15 @@
       name: document.getElementById('inName'),
       group: document.getElementById('inGroup'),
       commission: document.getElementById('inCommission'),
+      note: document.getElementById('inNote'),
     });
   }
 
   const modalForm = document.getElementById('modalJoinForm');
   if (modalForm) {
     handleFormSubmit(modalForm, {
+      groupName: 'modal',
+      goal: document.getElementById('mGoal'),
       required: [
         document.getElementById('mName'),
         document.getElementById('mGroup'),
@@ -575,10 +605,11 @@
       name: document.getElementById('mName'),
       group: document.getElementById('mGroup'),
       commission: document.getElementById('mCommission'),
+      note: document.getElementById('mNote'),
     });
   }
 
-  /* ---------------- 3-Step Commission Quiz ---------------- */
+  /* ---------------- 3-Step Commission Quiz (uses all 3 answers) ---------------- */
   const quizSteps = document.querySelectorAll('.quiz-step');
   const quizBarFill = document.getElementById('quizBarFill');
   const quizStepText = document.getElementById('quizStepText');
@@ -592,13 +623,26 @@
   let quizStep = 1;
 
   const matchMap = {
-    media:  { title: 'Комиссия по информированию', select: 'Информирование', lead: 'Председатель: Пётр Быхкалов', desc: 'Идеально для тебя: соцсети, дизайн афиш, съёмка мероприятий и крутые фотоотчёты.' },
-    kmk:    { title: 'Культурно-массовая комиссия', select: 'КМК (мероприятия)', lead: 'Председатель: Елизавета Ткаченко', desc: 'Создавай Вечер первокурсника, тематические вечера и творческие проекты МАИ.' },
-    sport:  { title: 'Спортивная комиссия', select: 'Спортивная комиссия', lead: 'Председатель: Светлана Зюзина', desc: 'Турниры по боулингу, вечера настольных игр, киберспорт и Спартакиада.' },
-    social: { title: 'Социальная комиссия', select: 'Социальная комиссия', lead: 'Председатель: Алексей Чернов', desc: 'Реальная помощь студентам с матпомощью, БМП и социальной стипендией.' },
-    active: { title: 'Комиссия по профактиву', select: 'Работа с профактивом', lead: 'Председатель: Тимофей Соболин', desc: 'Обучение будущих кураторов, прокачка лидерства и комьюнити активных студентов.' },
-    union:  { title: 'Комиссия по приёму в профсоюз', select: 'Приём в профсоюз', lead: 'Председатель: Сергей Жаров', desc: 'Встречай новичков, помогай продлевать профбилеты и подключать ЭПБ.' },
+    media:  { title: 'Комиссия по информированию', select: 'Информирование', lead: 'Председатель: Пётр Быхкалов', desc: 'Соцсети, дизайн афиш, тексты постов и фотоотчёты с мероприятий института.' },
+    kmk:    { title: 'Культурно-массовая комиссия', select: 'КМК (мероприятия)', lead: 'Председатель: Елизавета Ткаченко', desc: 'Вечер первокурсника, Гитарник, BIG LOGeeK, Мистер и Мисс — сценарии, свет и подготовка зала.' },
+    sport:  { title: 'Спортивная комиссия', select: 'Спортивная комиссия', lead: 'Председатель: Светлана Зюзина', desc: 'Турниры по боулингу, вечера настольных игр, Dota 2 и организация команд на Спартакиаду.' },
+    social: { title: 'Социальная комиссия', select: 'Социальная комиссия', lead: 'Председатель: Алексей Чернов', desc: 'Консультации по матпомощи, БМП и социальной стипендии, проверка заявлений и справок.' },
+    active: { title: 'Комиссия по профактиву', select: 'Работа с профактивом', lead: 'Председатель: Тимофей Соболин', desc: 'Подготовка будущих кураторов, адаптация первокурсников и внутренние встречи команды.' },
+    union:  { title: 'Комиссия по приёму в профсоюз', select: 'Приём в профсоюз', lead: 'Председатель: Сергей Жаров', desc: 'Оформление вступления, продление профбилетов, подключение ЭПБ и дежурства в 323Б ГУК.' },
   };
+
+  const paceMeta = {
+    light: { tag: '1–2 ч/нед', text: 'В спокойном ритме 1–2 часа в неделю можно брать точечные задачи без ущерба для учёбы' },
+    mid:   { tag: '3–5 ч/нед', text: 'С темпом 3–5 часов в неделю удобно вести отдельный блок внутри подготовки мероприятия или рубрики' },
+    full:  { tag: 'Полное участие', text: 'Если готов(а) включаться плотнее — можно быстро вырасти до куратора направления или главного организатора' },
+  };
+
+  const formatMeta = {
+    online:  { tag: 'Онлайн', text: 'и работать удалённо: с макетами, текстами, таблицами или ответами студентам в сети.' },
+    offline: { tag: 'Офлайн в МАИ', text: 'и подключаться вживую в институте: на дежурствах в 323Б ГУК, репетициях и самих мероприятиях.' },
+    both:    { tag: 'Гибрид', text: 'и чередовать удалённые задачи дома с живыми встречами команды в МАИ.' },
+  };
+
   let lastMatchSelect = 'Информирование';
 
   function renderQuiz() {
@@ -612,17 +656,22 @@
       quizStepText.textContent = `Шаг ${quizStep} из 3`;
       quizBack.disabled = quizStep === 1;
       quizNext.disabled = !quizAnswers[quizStep];
-      quizNext.textContent = quizStep === 3 ? 'Узнать результат →' : 'Далее →';
+      quizNext.textContent = quizStep === 3 ? 'Показать результат →' : 'Далее →';
     } else {
       quizNav.hidden = true;
       quizBarFill.style.width = '100%';
       quizStepText.textContent = 'Готово!';
       const m = matchMap[quizAnswers[1]] || matchMap.media;
+      const pace = paceMeta[quizAnswers[2]] || paceMeta.mid;
+      const fmt = formatMeta[quizAnswers[3]] || formatMeta.both;
       lastMatchSelect = m.select;
       document.getElementById('quizMatchTitle').textContent = m.title;
       document.getElementById('quizMatchDesc').textContent = m.desc;
+      const fitEl = document.getElementById('quizMatchFit');
+      if (fitEl) fitEl.textContent = `${pace.text} ${fmt.text}`;
+      const tagsEl = document.getElementById('quizMatchTags');
+      if (tagsEl) tagsEl.innerHTML = `<span>Темп: ${pace.tag}</span><span>Формат: ${fmt.tag}</span>`;
       document.getElementById('quizMatchLead').textContent = m.lead;
-      fireConfetti();
     }
   }
 
@@ -645,94 +694,146 @@
     renderQuiz();
   });
   quizApplyMatch?.addEventListener('click', () => {
-    openJoinModal('form', lastMatchSelect);
+    openJoinModal('form', lastMatchSelect, 'active');
   });
 
-  /* ---------------- Service Detail Modal ---------------- */
+  /* ---------------- Service Detail Modal (Real МАИ & Школа кураторов Data) ---------------- */
   const serviceInfo = {
     'info-docs': {
-      tag: '● Информация',
-      title: 'Справка с места учёбы, ЭПБ и консультации',
-      desc: 'Быстро подскажем маршрут по любым студенческим документам в институте №8.',
-      commission: 'Приём в профсоюз',
+      tag: '● Информация · Дирекция и отделы',
+      title: 'Справка с места учёбы и важные кабинеты МАИ',
+      desc: 'Справка заказывается онлайн через личный кабинет МАИ и выдаётся в дирекции Института №8.',
+      goal: 'question',
+      preset: 'Справки и учебные вопросы',
+      cta: 'Задать вопрос ПБ 8 ↗',
+      extLabel: 'Открыть my.mai.ru ↗',
+      extUrl: 'https://my.mai.ru',
+      extraHTML: '<span class="sm-extra-title">Куда ещё идти в институте №8:</span><div class="sm-cat-list"><span>Дирекция — 607 ГУК А (справки, платка, продление сессии, утеря пропуска, соцстипендия)</span><span>Учебный отдел — 613 ГУК А</span><span>Учебное управление — 210В ГУК</span><span>ПБ 8 — 323Б ГУК</span></div>',
       steps: [
-        'Проверь график дежурств: ПН–ПТ, 12:15–13:00 в 611 ГУК А.',
-        'Напиши вопрос в VK @pb8mai или подойди лично на перемене.',
-        'Подключим электронный профбилет (ЭПБ) и подскажем порядок оформления справок.',
+        'Авторизуйся в личном кабинете <a href="https://my.mai.ru" target="_blank" rel="noopener noreferrer">my.mai.ru</a> → раздел <strong>«Запросы»</strong> → создать новый запрос.',
+        'В поле «Адресат» выбери <strong>Дирекция института №8</strong>, в теме укажи <strong>«Справка с места учёбы»</strong>.',
+        'В тексте напиши <strong>полное юридическое название организации</strong>, куда нужна справка, и её <strong>ИНН</strong>.',
+        'Готовую справку забери в <strong>Дирекции института №8 — каб. 607 ГУК А</strong> (+7 (499) 158-09-06, dep8@mai.ru).',
       ],
     },
     mathelp: {
-      tag: '● Поддержка',
-      title: 'Материальная помощь и БМП',
-      desc: 'Социальная комиссия поможет получить поддержку без путаницы с бумагами.',
-      commission: 'Социальная комиссия',
+      tag: '● Поддержка · Соцкомиссия',
+      title: 'Материальная помощь: 3 вида и категории',
+      desc: 'В МАИ действуют три вида материальной поддержки: АПОС («3600» раз в квартал), «большая» матпомощь БМП (раз в семестр, 5 категорий, очный бюджет) и матпомощь членам профсоюза в особых жизненных ситуациях (бухгалтерия Профкома, 301 ГУК В).',
+      goal: 'question',
+      preset: 'Материальная помощь и БМП',
+      cta: 'Спросить про документы ↗',
+      extLabel: 'Бланки и перечень в Telegram ↗',
+      extUrl: 'https://t.me/pb8mai/2536',
+      extraHTML: '<span class="sm-extra-title">12 категорий на мат. поддержку АПОС («3600»):</span><div class="sm-cat-list"><span>Сироты</span><span>Многодетные семьи</span><span>Инвалиды</span><span>Диспансерный учёт</span><span>Имеющие детей</span><span>Ветераны БД</span><span>Хронические заболевания</span><span>Чернобыльцы</span><span>Общежитие</span><span>Неполные семьи</span><span>Родители-инвалиды / пенсионеры</span><span>Не получающие стипендию</span></div>',
       steps: [
-        'Уточни, по какой категории тебе подходит матпомощь (или БМП).',
-        'Собери подтверждающие документы — список подскажем в сообщениях VK.',
-        'Передай заявление на дежурстве в 611 ГУК А или следуй инструкции от Алексея Чернова.',
+        'Открой актуальный пост с файлами в <a href="https://t.me/pb8mai/2536" target="_blank" rel="noopener noreferrer">Telegram @pb8mai</a> или закрепе <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer">VK @pb8mai</a> — там лежат бланк заявления и «Перечень необходимых документов».',
+        'Заполни бланк <strong>синей ручкой</strong> по образцу, сделай <strong>односторонние копии</strong> справок и приложи реквизиты карты <strong>«МИР»</strong>.',
+        'Положи комплект в <strong>почтовый ящик на двери 323Б ГУК</strong> или принеси лично на дежурстве <strong>ПН–ПТ 12:15–13:00</strong> (по вопросам — <a href="https://vk.ru/chernov_a25" target="_blank" rel="noopener noreferrer">Алексей Чернов</a> и <a href="https://vk.ru/taskinaan" target="_blank" rel="noopener noreferrer">Ангелина Таскина</a>).',
+        'После выхода приказа выплата приходит <strong>в следующем месяце в день выплаты стипендии</strong>.',
       ],
     },
     'join-union': {
-      tag: '● Профсоюз',
-      title: 'Вступление в профсоюз и профбилет',
-      desc: 'Бонусы, скидки, мероприятия, матпомощь и поддержка на всех курсах МАИ.',
-      commission: 'Приём в профсоюз',
+      tag: '● Профсоюз · ЭПБ и ПрофПлюс',
+      title: 'Профбилет, продление и электронный билет (ЭПБ)',
+      desc: 'Профсоюз обучающихся МАИ (ППОО МАИ) даёт правовую поддержку, матпомощь членам профсоюза, льготные путёвки и скидки через приложение «ПрофПлюс».',
+      goal: 'union',
+      preset: 'Вступление в профсоюз',
+      cta: 'Оставить заявку в профсоюз ↗',
+      extLabel: 'Открыть profplus.info ↗',
+      extUrl: 'https://profplus.info/',
+      extraHTML: '<span class="sm-extra-title">Профвзносы и продление:</span>Со стипендии взнос (1%) списывается автоматически. Студенты без стипендии или на платном обучении сдают <strong>48 ₽ за семестр</strong> профоргу группы или на дежурстве в 323Б ГУК.',
       steps: [
-        'Оставь демо-заявку на сайте или напиши в VK @pb8mai.',
-        'Загляни к нам в 611 ГУК А на дежурство с 12:15 до 13:00.',
-        'Получи профбилет и активируй ЭПБ — готово!',
+        'Заполни заявление о вступлении на дежурстве в <strong>323Б ГУК (ПН–ПТ 12:15–13:00)</strong> или в Профкоме МАИ (<strong>каб. 301 ГУК В</strong>).',
+        'Получи индивидуальный <strong>16-значный номер ЭПБ</strong> (комиссия по приёму — Сергей Жаров).',
+        'Зарегистрируйся на <a href="https://profplus.info/" target="_blank" rel="noopener noreferrer">profplus.info</a>: подтверди телефон, введи номер ЭПБ и ФИО.',
+        'Скачай приложение <strong>«ПрофПлюс»</strong> (App Store / Google Play) — внутри цифровой профбилет и каталог скидок.',
       ],
     },
     pgas: {
-      tag: '● Информация',
-      title: 'Повышенная стипендия (ПГАС)',
-      desc: 'Рассказываем, как правильно фиксировать достижения по общественной и творческой деятельности.',
-      commission: 'Информирование',
+      tag: '● Информация · Стипендии',
+      title: 'Повышенная стипендия (ПГАС, ПГСС и именные)',
+      desc: 'Бюджетники могут получать ПГАС по 5 направлениям, ПГСС (если есть право на соцстипендию и нет троек/долгов), а также именные и корпоративные стипендии.',
+      goal: 'question',
+      preset: 'Повышенная стипендия (ПГАС)',
+      cta: 'Уточнить по баллам ↗',
+      extLabel: 'Открыть my.mai.ru ↗',
+      extUrl: 'https://my.mai.ru',
+      extraHTML: '<span class="sm-extra-title">Куда подавать достижения по 5 направлениям ПГАС:</span><div class="sm-cat-list"><span>Учебная → Дирекция (607 ГУК А)</span><span>Научная → НИУ 8</span><span>Общественная → ПБ 8 (323Б)</span><span>Культурно-творческая → ПБ 8 (323Б)</span><span>Спортивная → через тренера</span></div>',
       steps: [
-        'Участвуй в мероприятиях ПБ 8, волонтёрстве и проектах института.',
-        'Сохраняй грамоты, благодарности и подтверждения участия.',
-        'Следи за датами сбора документов в VK @pb8mai и Telegram @pb8mai.',
+        'Собирай в течение семестра сканы грамот, дипломов, публикаций и подтверждений участия в мероприятиях МАИ и ПБ 8.',
+        'Следи за стартом приёма документов в <a href="https://my.mai.ru" target="_blank" rel="noopener noreferrer">my.mai.ru</a>, <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer">VK @pb8mai</a> и <a href="https://t.me/pb8mai" target="_blank" rel="noopener noreferrer">Telegram @pb8mai</a>.',
+        'Для <strong>ПГСС</strong> (повышенная социальная) достаточно учиться на очном бюджете, иметь право на ГСС и закрываться без троек и академдолгов.',
+        'Помимо ПГАС можно подаваться на <strong>именные стипендии</strong> (Президента РФ, Правительства РФ и Москвы) и стипендии от компаний (Т-Банк, Сбер).',
       ],
     },
     sport: {
-      tag: '● Спорт',
+      tag: '● Спорт и киберспорт',
       title: 'Спартакиада, настолки и киберспорт',
-      desc: 'Не только тренажёрка: уютные вечера настольных игр, боулинг и кибертурниры.',
-      commission: 'Спортивная комиссия',
+      desc: 'Регулярные турниры и встречи от спортивной комиссии Института №8 (Светлана Зюзина).',
+      goal: 'question',
+      preset: 'Мероприятия и спорт',
+      cta: 'Спросить про турниры ↗',
+      extLabel: 'Фото с боулинга в VK ↗',
+      extUrl: 'https://vk.ru/album-7679266_312337393',
+      extraHTML: '',
       steps: [
-        'Выбирай формат: настолки, боулинг, Hearthstone или сборная на Спартакиаду.',
-        'Регистрируйся по ссылке в постах VK @pb8mai.',
-        'Приходи с друзьями или один — компанию найдём на месте!',
+        'Выбирай формат: вечера настольных игр (коворкинг Башни), турнир по боулингу, киберспорт (Dota 2, Hearthstone) или сборные на Спартакиаде МАИ.',
+        'Регистрация открывается за 1–2 недели по форме в постах <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer">VK @pb8mai</a> и <a href="https://t.me/pb8mai" target="_blank" rel="noopener noreferrer">Telegram @pb8mai</a>.',
+        'Можно прийти со своей командой или одному — напарников поможем подобрать прямо перед стартом (вопросы — <a href="https://vk.me/zuzizuz" target="_blank" rel="noopener noreferrer">Светлана Зюзина</a>).',
       ],
     },
     'events-kmk': {
       tag: '● Мероприятия и актив',
-      title: 'Вечера, концерты и школа актива',
-      desc: 'КМК и комиссия по профактиву делают студенческую жизнь в МАИ по-настоящему запоминающейся.',
-      commission: 'КМК (мероприятия)',
+      title: 'Концерты, квесты и школа кураторов',
+      desc: 'Главные студенческие мероприятия Института №8 от КМК и подготовка кураторов от комиссии по профактиву.',
+      goal: 'active',
+      preset: 'КМК (мероприятия)',
+      cta: 'Узнать про участие в активе ↗',
+      extLabel: 'Фотоальбомы в VK ↗',
+      extUrl: 'https://vk.com/albums-7679266',
+      extraHTML: '',
       steps: [
-        'Приходи зрителем на Вечер первокурсника и тематические квизы.',
-        'Или присоединяйся к команде организаторов, фотографов и кураторов.',
-        'Опыт не нужен — покажем всё на первых встречах!',
+        'Главные события года: Квест для первокурсников (сентябрь, ДКиТ), Вечер первокурсника (ноябрь, Малый зал ДК), Гитарник (декабрь), BIG LOGeeK (март), Мистер и Мисс (апрель).',
+        'Запись для зрителей и участников открывается в <a href="https://vk.com/pb8mai" target="_blank" rel="noopener noreferrer">VK @pb8mai</a> и <a href="https://t.me/pb8mai" target="_blank" rel="noopener noreferrer">Telegram @pb8mai</a>.',
+        'Отдельно проходит <strong>Школа кураторов</strong> (Тимофей Соболин) — старшекурсники учатся помогать 1 курсу адаптироваться в МАИ.',
+        'Если интересно помогать с организацией (сценарий, дизайн, фото, зал), можно написать в форму ниже — опыт не требуется.',
       ],
     },
   };
 
-  let activeServiceCommission = '';
+  let activeServiceMeta = { goal: 'question', preset: '' };
   function openServiceModal(key) {
     const data = serviceInfo[key];
     if (!data) return;
     document.getElementById('serviceModalTag').textContent = data.tag;
     document.getElementById('serviceModalTitle').textContent = data.title;
     document.getElementById('serviceModalDesc').textContent = data.desc;
+    const extraEl = document.getElementById('serviceModalExtra');
+    if (extraEl) {
+      if (data.extraHTML) {
+        extraEl.innerHTML = data.extraHTML;
+        extraEl.hidden = false;
+      } else {
+        extraEl.innerHTML = '';
+        extraEl.hidden = true;
+      }
+    }
     const list = document.getElementById('serviceModalSteps');
     list.innerHTML = '';
     data.steps.forEach((s) => {
       const li = document.createElement('li');
-      li.textContent = s;
+      li.innerHTML = s;
       list.appendChild(li);
     });
-    activeServiceCommission = data.commission;
+    activeServiceMeta = { goal: data.goal || 'question', preset: data.preset || '' };
+    const joinBtn = document.getElementById('serviceModalJoin');
+    if (joinBtn) joinBtn.textContent = data.cta || 'Написать в ПБ 8 ↗';
+    const extBtn = document.getElementById('serviceModalExt');
+    if (extBtn) {
+      extBtn.textContent = data.extLabel || 'Открыть VK ПБ 8 ↗';
+      extBtn.href = data.extUrl || 'https://vk.com/pb8mai';
+    }
     openModal('serviceModal');
   }
 
@@ -749,38 +850,66 @@
   });
 
   document.getElementById('serviceModalJoin')?.addEventListener('click', () => {
-    openJoinModal('form', activeServiceCommission);
+    openJoinModal('form', activeServiceMeta.preset, activeServiceMeta.goal);
   });
 
-  /* ---------------- Poster Lightbox Modal ---------------- */
+  /* ---------------- Poster Lightbox Modal (Real Posters from ПБ 8) ---------------- */
   const posterInfo = {
     vecher: {
-      tag: '● Мероприятие',
+      tag: '● КМК · Первокурсникам',
       title: 'Вечер первокурсника — дух закулисья',
-      meta: '29.11 · 18:00 · Малый зал ДК',
-      desc: 'Атмосферное посвящение и творческий вечер от культурно-массовой комиссии Института №8. Настоящая афиша с доски ПБ 8!',
-      visualHTML: '<img src="assets/poster_vecher.png" alt="Вечер первокурсника" />',
+      meta: '29.11 · 18:00 · Малый зал ДК МАИ',
+      desc: 'Ежегодный творческий вечер от культурно-массовой комиссии Института №8: выступления первокурсников, сценическая постановка и знакомство с институтом.',
+      visualHTML: '<img src="assets/poster_vecher.png" alt="Афиша Вечер первокурсника" />',
+    },
+    gitarnik: {
+      tag: '● КМК',
+      title: 'Гитарник ПБ 8',
+      meta: '17.12 · 18:00 · Малый зал ДК МАИ',
+      desc: 'Тёплый зимний музыкальный вечер перед сессией: живые выступления студентов под гитару и неформальная атмосфера.',
+      visualHTML: '<img src="assets/poster_gitarnik.jpg" alt="Афиша Гитарник ПБ 8" />',
+    },
+    biglogeek: {
+      tag: '● КМК',
+      title: 'BIG LOGeeK',
+      meta: '12.03 · 18:00 · Малый зал ДКиТ МАИ',
+      desc: 'Командная интеллектуально-развлекательная игра от КМК Института №8 с логическими раундами, интерактивами и призами.',
+      visualHTML: '<img src="assets/poster_biglogeek.jpg" alt="Афиша BIG LOGeeK" />',
+    },
+    kvest: {
+      tag: '● Первокурсникам',
+      title: 'Квест для первокурсников',
+      meta: '30.09 · 18:00 · Танцпол ДКиТ МАИ',
+      desc: 'Осенний командный квест для первого курса: станции по кампусу, знакомство с кураторами, старшекурсниками и одногруппниками.',
+      visualHTML: '<img src="assets/poster_kvest.jpg" alt="Афиша Квест для первокурсников" />',
+    },
+    mim: {
+      tag: '● Конкурс · КМК',
+      title: 'Мистер и Мисс Института №8',
+      meta: '23.04 · Малый зал ДКиТ МАИ',
+      desc: 'Главное весеннее шоу института: визитки, творческие номера, конкурсные этапы и поддержка зрителей.',
+      visualHTML: '<img src="assets/poster_mim.jpg" alt="Афиша Мистер и Мисс" />',
+    },
+    bowling: {
+      tag: '● Спорт',
+      title: 'Турнир по боулингу',
+      meta: '02.04 · 16:00 · Спортивная комиссия ПБ 8',
+      desc: 'Командный турнир по боулингу среди студентов 8-го института — можно прийти своей компанией или найти команду на месте.',
+      visualHTML: '<img src="assets/poster_bowling.jpg" alt="Афиша Турнир по боулингу" />',
+    },
+    dota: {
+      tag: '● Киберспорт',
+      title: 'Турнир по Dota 2',
+      meta: '13.04 · Онлайн / МАИ',
+      desc: 'Киберспортивные соревнования Института №8 по Dota 2 с турнирной сеткой и призами от Профбюро.',
+      visualHTML: '<img src="assets/poster_dota.jpg" alt="Афиша Турнир по Dota 2" />',
     },
     duty: {
       tag: '● Информация',
       title: 'График дежурств ПБ 8',
-      meta: 'ПН–ПТ · 12:15–13:00 · 611 ГУК А',
-      desc: 'Заходи с любыми вопросами о профсоюзе, ЭПБ, матпомощи и мероприятиях — мы всегда на месте в обеденный перерыв.',
+      meta: 'ПН–ПТ · 12:15–13:00 · 323Б ГУК',
+      desc: 'Заходи с любыми вопросами о профсоюзе, ЭПБ, матпомощи и мероприятиях в обеденный перерыв — или оставляй заявление на матпомощь в ящике на двери кабинета.',
       visualHTML: '<img src="assets/glass_hero.jpg" alt="Фирменное 3D-стекло ПБ 8" />',
-    },
-    pgas: {
-      tag: '● Информация',
-      title: 'Повышенная стипендия (ПГАС)',
-      meta: 'Общественная и культурно-творческая деятельность',
-      desc: 'Помогаем разобраться с баллами, подтверждающими документами и сроками подачи заявления на повышенную стипендию.',
-      visualHTML: '<img src="assets/glass_cover.jpg" alt="Обложка ПБ 8" />',
-    },
-    recruit: {
-      tag: '● Команда',
-      title: 'Набор инициативных студентов',
-      meta: 'Открыты все 6 комиссий ПБ 8',
-      desc: 'Хочешь делать события, дизайн, фотоотчёты или помогать студентам? Пройди мини-квиз и найди своё направление!',
-      visualHTML: '<img src="assets/glass_pink.jpg" alt="Набор в ПБ 8" />',
     },
   };
 
